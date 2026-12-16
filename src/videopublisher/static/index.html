@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>本地发布辅助工具</title>
+  <style>
+    :root { --ink:#18253b; --muted:#64748b; --line:#dce5ef; --blue:#2563eb; --blue-soft:#eef4ff; --green:#137a4b; --red:#c33d42; --page:#f4f7fb; --card:#fff; }
+    * { box-sizing:border-box; } body { margin:0; color:var(--ink); background:var(--page); font:14px/1.5 "Microsoft YaHei",system-ui,sans-serif; }
+    main { width:min(1380px,calc(100% - 32px)); margin:0 auto; padding:28px 0 54px; } h1,h2,h3,p { margin-top:0; } h1 { font-size:27px; margin-bottom:4px; } h2 { font-size:18px; margin-bottom:4px; } .subtitle,.hint { color:var(--muted); }
+    .top { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; margin-bottom:20px; }.top .hint { max-width:700px; }
+    .panel,.card { background:var(--card); border:1px solid var(--line); border-radius:13px; box-shadow:0 5px 18px #18253b0b; }.panel { padding:18px; margin-bottom:18px; }.card { overflow:hidden; }
+    .current { border-color:#a8c6ff; background:linear-gradient(135deg,#eff5ff,#fff); }.current.empty { border-style:dashed; background:#fafcff; }.current-row { display:flex; justify-content:space-between; align-items:center; gap:14px; }.current-name { font-size:17px; font-weight:800; word-break:break-all; }.toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    button { cursor:pointer; border:0; border-radius:8px; color:#fff; background:var(--blue); padding:8px 12px; font:inherit; font-weight:700; } button:hover { filter:brightness(.95); } button.secondary { color:#29415f; background:#e9eff7; } button.danger { color:#fff; background:var(--red); } button.small { padding:5px 9px; font-size:12px; } button:disabled { opacity:.5; cursor:not-allowed; }
+    .copy-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:18px; }.card-head { padding:17px 18px 12px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }.copy-list { max-height:520px; overflow:auto; }.copy-row { padding:13px 18px; border-bottom:1px solid #edf1f6; }.copy-row:last-child { border-bottom:0; }.copy-row.copied { background:var(--blue-soft); }.copy-content { white-space:pre-wrap; overflow-wrap:anywhere; font-family:"Microsoft YaHei",sans-serif; }.copy-actions { display:flex; gap:8px; margin-top:10px; align-items:center; }.copied-mark { color:var(--green); font-weight:700; font-size:12px; }
+    .works-head { display:flex; gap:12px; justify-content:space-between; align-items:flex-start; margin-bottom:14px; }.works-head input { width:min(350px,100%); }.source-list { margin:8px 0 0; color:var(--muted); font-size:12px; }.source-list li { overflow-wrap:anywhere; }
+    input { border:1px solid #bdcad9; border-radius:8px; padding:8px 10px; color:var(--ink); font:inherit; }.table-wrap { overflow:auto; max-height:510px; border:1px solid var(--line); border-radius:10px; } table { width:100%; border-collapse:collapse; min-width:760px; } th,td { text-align:left; padding:10px 12px; border-bottom:1px solid #e9eef5; vertical-align:top; } th { position:sticky; top:0; background:#f8faff; color:#53667f; font-size:12px; z-index:1; } tr.selectable { cursor:pointer; } tr.selectable:hover { background:#f4f8ff; } tr.selected { background:#eaf2ff; box-shadow:inset 3px 0 var(--blue); } .filename { font-weight:700; word-break:break-all; }.path { max-width:430px; color:var(--muted); font-size:12px; word-break:break-all; }.empty { color:var(--muted); padding:26px 16px; text-align:center; }.uploaded { margin-top:16px; }.uploaded summary { cursor:pointer; color:#465a75; font-weight:700; }.uploaded-list { margin-top:10px; display:grid; gap:8px; }.uploaded-row { border:1px solid #e4eaf1; border-radius:8px; padding:10px; display:flex; gap:10px; justify-content:space-between; align-items:center; }
+    #notice { display:none; position:fixed; right:24px; bottom:24px; z-index:5; background:#173a67; color:#fff; border-radius:9px; padding:12px 16px; box-shadow:0 9px 30px #0003; max-width:min(480px,calc(100vw - 48px)); }.error { background:#9b2930 !important; }
+    @media(max-width:860px) { main { width:min(100% - 22px,1380px); padding-top:18px; }.top,.current-row,.works-head { flex-direction:column; }.copy-grid { grid-template-columns:1fr; }.toolbar { width:100%; }.toolbar button { flex:1 1 auto; }.works-head input { width:100%; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="top">
+      <div><h1>本地发布辅助工具</h1><p class="subtitle">手动复制文案、手动拖拽视频；上传成功后由你确认改名，避免下次重复上传。</p></div>
+      <p class="hint">不登录网站、不打开平台网页、不自动上传。</p>
+    </header>
+
+    <section id="currentUpload" class="panel current empty"></section>
+
+    <section class="copy-grid">
+      <article class="card"><div class="card-head"><div><h2>标题文案</h2><div class="hint" id="titleCount"></div></div><button onclick="importCopy('TITLE')">导入标题 TXT</button></div><div id="titleList" class="copy-list"></div></article>
+      <article class="card"><div class="card-head"><div><h2>简介文案</h2><div class="hint">每个空行分隔一条简介；标签直接写在简介中。</div><div class="hint" id="descriptionCount"></div></div><button onclick="importCopy('DESCRIPTION')">导入简介 TXT</button></div><div id="descriptionList" class="copy-list"></div></article>
+    </section>
+
+    <section class="panel">
+      <div class="works-head">
+        <div><h2>未上传作品</h2><p class="hint">在这里先选一条，再打开资源管理器拖进你已登录的网站。上传成功后，回到上方点“这条已上传，改名”。</p><div class="toolbar"><button onclick="importSources()">导入作品文件夹 TXT</button><button class="secondary" onclick="scanSources()">重新扫描目录</button></div><ul id="sourceList" class="source-list"></ul></div>
+        <input id="assetSearch" type="search" placeholder="按文件名或路径筛选" oninput="renderAssets()">
+      </div>
+      <div class="table-wrap"><table><thead><tr><th>选择</th><th>作品</th><th>人物/文件夹</th><th>完整路径</th></tr></thead><tbody id="assetRows"></tbody></table></div>
+      <details class="uploaded"><summary>已由本工具标记上传的作品（可撤销）</summary><div id="uploadedRows" class="uploaded-list"></div></details>
+    </section>
+  </main>
+  <div id="notice"></div>
+  <script>
+    const state={copies:[],assets:[],uploaded:[],sources:[],selectedAssetId:null,copiedId:null};
+    const $=selector=>document.querySelector(selector);
+    const esc=(value='')=>String(value).replace(/[&<>'"]/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[char]));
+    const nl=value=>esc(value).replace(/\n/g,'<br>');
+    async function api(path,options={}){ const settings={...options,headers:{'Content-Type':'application/json',...(options.headers||{})}}; if(options.body&&typeof options.body!=='string')settings.body=JSON.stringify(options.body); const response=await fetch(path,settings); const body=await response.json().catch(()=>({})); if(!response.ok)throw new Error(body.error||'请求失败'); return body; }
+    function notice(message,error=false){ const box=$('#notice'); box.textContent=message; box.className=error?'error':''; box.style.display='block'; clearTimeout(notice.timer); notice.timer=setTimeout(()=>box.style.display='none',3600); }
+    async function chooseFile(title){ return (await api('/api/dialog/file',{method:'POST',body:{title}})).path; }
+    async function refresh(){ const [copies,assets,uploaded,sources]=await Promise.all([api('/api/copy'),api('/api/assets'),api('/api/assets/uploaded'),api('/api/sources')]); state.copies=copies; state.assets=assets; state.uploaded=uploaded; state.sources=sources; if(!assets.some(item=>item.id===state.selectedAssetId))state.selectedAssetId=null; render(); }
+    function render(){ renderCopies('TITLE','#titleList','#titleCount'); renderCopies('DESCRIPTION','#descriptionList','#descriptionCount'); renderCurrent(); renderAssets(); renderSources(); renderUploaded(); }
+    function renderCopies(kind,listSelector,countSelector){ const items=state.copies.filter(item=>item.kind===kind); $(countSelector).textContent=`库存 ${items.length} 条`; $(listSelector).innerHTML=items.length?items.map(item=>`<div class="copy-row ${item.id===state.copiedId?'copied':''}"><div class="copy-content">${nl(item.content)}</div><div class="copy-actions"><button class="small" onclick="copyItem('${item.id}')">复制</button><button class="small danger" onclick="consumeCopy('${item.id}')">已使用并删除</button>${item.id===state.copiedId?'<span class="copied-mark">已复制</span>':''}</div></div>`).join(''):'<div class="empty">请先导入 TXT 文档。</div>'; }
+    async function importCopy(kind){ try { const path=await chooseFile(kind==='TITLE'?'选择标题 TXT':'选择简介 TXT'); if(!path)return; const result=await api('/api/copy/import',{method:'POST',body:{kind,path}}); notice(`导入完成：新增 ${result.added} 条，已有 ${result.existing} 条。`); await refresh(); } catch(error){ notice(error.message,true); } }
+    async function copyItem(id){ const item=state.copies.find(value=>value.id===id); if(!item)return; try { await writeClipboard(item.content); state.copiedId=id; renderCopies(item.kind,item.kind==='TITLE'?'#titleList':'#descriptionList',item.kind==='TITLE'?'#titleCount':'#descriptionCount'); notice('已复制到剪贴板，请手动粘贴到网站。'); } catch(error){ notice('复制失败：'+error.message,true); } }
+    async function writeClipboard(content){ if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(content); const area=document.createElement('textarea'); area.value=content; area.style.cssText='position:fixed;opacity:0'; document.body.appendChild(area); area.select(); const copied=document.execCommand('copy'); area.remove(); if(!copied)throw new Error('浏览器未允许访问剪贴板'); }
+    async function consumeCopy(id){ const item=state.copies.find(value=>value.id===id); if(!item)return; if(!confirm('确认这条文案已经在网站发布中使用？确定后会从库存删除，不能恢复。'))return; try { await api(`/api/copy/${id}/delete`,{method:'POST',body:{}}); if(state.copiedId===id)state.copiedId=null; notice('文案已从库存删除。'); await refresh(); } catch(error){ notice(error.message,true); } }
+    async function importSources(){ try { const path=await chooseFile('选择作品文件夹 TXT（每行一个本地文件夹地址）'); if(!path)return; const imported=await api('/api/sources/import',{method:'POST',body:{path}}); const scan=await api('/api/sources/scan',{method:'POST',body:{}}); notice(`已导入 ${imported.added} 个目录；扫描新增 ${scan.added} 条作品。`); await refresh(); } catch(error){ notice(error.message,true); } }
+    async function scanSources(){ try { notice('正在扫描作品目录，请稍候…'); const result=await api('/api/sources/scan',{method:'POST',body:{}}); notice(`扫描完成：新增 ${result.added}，未变 ${result.unchanged}，已标记上传 ${result.marked_uploaded}。`); await refresh(); } catch(error){ notice(error.message,true); } }
+    function renderSources(){ $('#sourceList').innerHTML=state.sources.length?state.sources.map(source=>`<li>${esc(source.path)}</li>`).join(''):'<li>尚未导入作品文件夹 TXT。</li>'; }
+    function renderAssets(){ const query=$('#assetSearch').value.trim().toLowerCase(); const items=state.assets.filter(item=>!query||`${item.filename} ${item.full_path} ${item.person_name}`.toLowerCase().includes(query)); $('#assetRows').innerHTML=items.length?items.map(item=>`<tr class="selectable ${item.id===state.selectedAssetId?'selected':''}" onclick="selectAsset('${item.id}')"><td><input type="radio" name="asset" ${item.id===state.selectedAssetId?'checked':''} aria-label="选择作品"></td><td class="filename">${esc(item.filename)}</td><td>${esc(item.person_name)}</td><td class="path">${esc(item.full_path)}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">没有未上传作品。请导入 TXT 并扫描，或检查筛选条件。</td></tr>'; }
+    function selectAsset(id){ state.selectedAssetId=id; renderAssets(); renderCurrent(); }
+    function renderCurrent(){ const box=$('#currentUpload'); const asset=state.assets.find(item=>item.id===state.selectedAssetId); if(!asset){ box.className='panel current empty'; box.innerHTML='<b>当前未选择作品</b><div class="hint">先在下方列表点选一个视频。软件会一直记住这条，直到你确认上传完成或重新选择。</div>'; return; } box.className='panel current'; box.innerHTML=`<div class="current-row"><div><div class="hint">当前准备上传</div><div class="current-name">${esc(asset.filename)}</div><div class="hint">${esc(asset.full_path)}</div></div><div class="toolbar"><button onclick="openSelected()">打开并选中该文件</button><button class="secondary" onclick="copyFilename()">复制文件名</button><button class="danger" onclick="markSelectedUploaded()">这条已上传，改名</button></div></div>`; }
+    async function openSelected(){ if(!state.selectedAssetId)return; try { await api(`/api/assets/${state.selectedAssetId}/open`,{method:'POST',body:{}}); notice('已打开资源管理器，并选中当前作品。'); } catch(error){ notice(error.message,true); } }
+    async function copyFilename(){ const asset=state.assets.find(item=>item.id===state.selectedAssetId); if(!asset)return; try { await writeClipboard(asset.filename); notice('文件名已复制。'); } catch(error){ notice('复制失败：'+error.message,true); } }
+    async function markSelectedUploaded(){ const asset=state.assets.find(item=>item.id===state.selectedAssetId); if(!asset)return; if(!confirm(`确认“${asset.filename}”已经上传成功？\n\n确定后会改名为：${asset.filename.replace(/(\.[^.]+)$/,'____UPLOADED$1')}`))return; try { await api(`/api/assets/${asset.id}/mark-uploaded`,{method:'POST',body:{}}); state.selectedAssetId=null; notice('已改名并移出未上传列表。'); await refresh(); } catch(error){ notice(error.message,true); } }
+    function renderUploaded(){ $('#uploadedRows').innerHTML=state.uploaded.length?state.uploaded.map(item=>`<div class="uploaded-row"><div><b>${esc(item.filename)}</b><div class="path">${esc(item.full_path)}</div></div><button class="secondary small" onclick="undoUploaded('${item.id}')">撤销已上传标记</button></div>`).join(''):'<div class="hint">暂无由本工具改名的作品。</div>'; }
+    async function undoUploaded(id){ const item=state.uploaded.find(value=>value.id===id); if(!item)return; if(!confirm(`撤销“${item.filename}”的已上传标记？文件名会恢复，之后会再次出现在未上传列表。`))return; try { await api(`/api/assets/${id}/undo-uploaded`,{method:'POST',body:{}}); notice('已恢复为未上传作品。'); await refresh(); } catch(error){ notice(error.message,true); } }
+    refresh().catch(error=>notice('加载失败：'+error.message,true));
+  </script>
+</body>
+</html>
